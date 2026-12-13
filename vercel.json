@@ -1,0 +1,1 @@
+{"framework":null,"installCommand":"echo 'No dependencies needed for static demo'","buildCommand":"node export.mjs","outputDirectory":"web"}
