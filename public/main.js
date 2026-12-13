@@ -1,4 +1,4 @@
-import { layout, specs, priorities, suggest } from "./model.js";
+import { layout, specs, priorities, suggest, restoreWishlist } from "./model.js";
 import qr from "./qr.js";
 const $ = (s) => document.querySelector(s),
   root = $("#root"),
@@ -140,7 +140,7 @@ const button = (label, action, cls = "", title = "") =>
       .replaceAll('"', "&quot;");
 let guest = (localStorage.guest ??= crypto.randomUUID()),
   account = localStorage.account === "true",
-  saved = JSON.parse(localStorage.saved || "[]"),
+  saved = restoreWishlist(localStorage.saved, films.length),
   fav = +localStorage.venue || 0;
 let index = 0,
   feature = 0,
@@ -249,7 +249,10 @@ function home(t = "Home") {
   $("#content").innerHTML =
     header() +
     (t === "Home"
-      ? `<article>${hero()}</article>${shelf("Trending movies", [1, 2, 3, 4, 5, 6], "Movies")}${shelf("Live in Ahmedabad", [7, 8, 9, 10], "Live Events")}`
+      ? `<article>${hero()}</article>` +
+        (saved.length ? shelf("Your wishlist", saved.slice().reverse()) : "") +
+        shelf("Trending movies", [1, 2, 3, 4, 5, 6], "Movies") +
+        shelf("Live in Ahmedabad", [7, 8, 9, 10], "Live Events")
       : t === "Cinemas"
         ? "<section><h1>Cinemas</h1>" +
           venues

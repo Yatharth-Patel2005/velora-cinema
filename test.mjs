@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { layout, specs, suggest } from "./public/model.js";
+import { layout, specs, suggest, restoreWishlist } from "./public/model.js";
+
+test("wishlist keeps valid movie and live event IDs in saved order", () => {
+  assert.deepEqual(restoreWishlist("[8,0,8,1,11,-1,2.5,null]", 11), [8, 0, 1]);
+  for (const raw of [undefined, "[", "null", "{}", "false"]) {
+    assert.deepEqual(restoreWishlist(raw, 11), []);
+  }
+});
 for (let format of Object.keys(specs)) {
   test(format, () => {
     let { seats, rows, cols } = layout(format);

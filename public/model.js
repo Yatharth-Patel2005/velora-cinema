@@ -152,6 +152,20 @@ export function layout(format) {
     aisles,
   };
 }
+export function restoreWishlist(raw, catalogueSize) {
+  let ids;
+  try {
+    ids = JSON.parse(raw ?? "[]");
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(ids)) return [];
+  const valid = ids.filter(
+    (id) => Number.isInteger(id) && id >= 0 && id < catalogueSize,
+  );
+  return [...new Set(valid)];
+}
+
 export const priorities = {
   Centre: (s) => Math.abs(s.angle) + Math.abs(s.span - 52) * 0.1,
   Immersion: (s) => -s.span,
