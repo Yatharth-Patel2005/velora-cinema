@@ -167,7 +167,7 @@ let index = 0,
   quantity = [0, 0, 0, 0],
   busy = false,
   map = false,
-  auto = false,
+  auto = true,
   preference = localStorage.preference || "Centre",
   n = 2;
 const foods = [
@@ -355,7 +355,7 @@ function info(s) {
   return `<b>${s.id} · ${s.type} · ${money(s.price)}</b><p>≈ ${Math.hypot(s.x, s.z).toFixed(1)} m away · ${Math.abs(s.angle).toFixed()}° off centre · ${s.vertical.toFixed()}° elevation · ${s.span.toFixed()}° horizontal span · ${s.aisle ? "Aisle" : "Interior"}<br>${Math.abs(s.angle) > 26 ? "Side angle may restrict the far edge." : "No pillars modelled. Audience obstructions excluded."}</p>`;
 }
 function update() {
-  if (page !== "room") return;
+  if (page !== "room") return; $(".tray").textContent=selected.length?selected.join(", ")+" · "+money(total())+" →":"Seats & prices";
   engine?.colors(selected, blocked);
   $("#bill").innerHTML =
     `<p>${selected.join(", ") || "Select your places"} <b id="timer"></b></p>${button("Continue · " + money(total()), "food", "primary")}`;
@@ -399,7 +399,7 @@ async function enter() {
   comparing = [];
   map = false;
   $("#content").innerHTML =
-    `<div class="room"><div class="line">${button(icon("left") + " Shows", "back")}<b>${films[index][0]} · ${format}</b>${button("2D map", "map", "on")}</div><div class="workspace"><div class="viewer"><div id="stage"></div><div class="tools">${button("Overview", "wide")}${button("Overhead", "top")}${button("Front", "zone:0")}${button("Middle", "zone:1")}${button("Rear", "zone:2")}${button("+", "in")}${button("−", "out")}</div><div class="bottom"><span id="hover"></span><div>${button("▶ Scene", "play")}${button("Sound off", "sound")}${live || format === "4DX" ? button("Effects off", "fx") : ""}${button("⛶", "full", "", "Full screen")}</div></div></div><div class="controls"><small>ILLUSTRATIVE MODEL</small><h2>${venues[venue]}</h2>${dates()[day]} · ${time} IST<p>${m.note}</p><div class="legend">● Free <b>● Selected</b> <span>● Reserved</span> <i>● Held</i></div><div id="info"></div><h3>Find seats together</h3><select aria-label="Seat count" id="number">${options([1, 2, 3, 4, 5, 6], n)}</select><select aria-label="Priority" id="pref">${options(Object.keys(priorities), preference)}</select>${button("Find", "find", "on")}<p id="reason"></p><details><summary>View controls & pricing</summary><p id="fps"></p><p>Drag to turn · Shift + drag to pan · Scroll or pinch to zoom · Tap to select. Use the map for keyboard booking. Floor dots represent standing places.</p><label><input type="checkbox" id="auto" ${auto ? "checked" : ""}> Fly to each selection</label><br><label><input type="checkbox" id="reduce" ${matchMedia("(prefers-reduced-motion:reduce)").matches ? "checked" : ""}> Reduce motion</label><br><select aria-label="Graphics" id="quality">${options(["Performance", "Balanced", "High"], "Balanced")}</select><p>${join([...new Set(m.seats.map((s) => s.type + " " + money(s.price)))].map((t) => t + "<br>"))} + ₹25 per ticket · demo only</p></details><div id="bill"></div></div></div></div>`;
+    `<div class="room"><div class="line">${button(icon("left") + " Shows", "back")}<b>${films[index][0]} · ${format} · Illustrative</b>${button("2D map", "map", "on")}</div><div class="workspace"><div class="viewer"><div id="stage"></div><div class="tools">${button("Overview", "wide")}${button("Overhead", "top")}${button(live?"VIP":"Front", "zone:0")}${button("Middle", "zone:1")}${button(live?"Boxes":"Rear", "zone:2")}${button("+", "in")}${button("−", "out")}</div><div class="bottom"><span id="hover"></span><div>${button("▶ Scene", "play")}${button("Sound off", "sound")}${live || format === "4DX" ? button("Effects off", "fx") : ""}${button("⛶", "full", "", "Full screen")}</div></div></div><button class="tray" data-go="tray">Seats</button><div class="controls"><button data-go="tray">Close ×</button><small>ILLUSTRATIVE MODEL</small><h2>${venues[venue]}</h2>${dates()[day]} · ${time} IST<p>${m.note}</p><div class="legend">● Free <b>● Selected</b> <span>● Reserved</span> <i>● Held</i></div><div id="info"></div><h3>Find seats together</h3><select aria-label="Seat count" id="number">${options([1, 2, 3, 4, 5, 6], n)}</select><select aria-label="Priority" id="pref">${options(Object.keys(priorities), preference)}</select>${button("Find", "find", "on")}<p id="reason"></p><details><summary>View controls & pricing</summary><p id="fps"></p><p>Drag to turn · Shift + drag to pan · Scroll or pinch to zoom · Tap to select. Use the map for keyboard booking. Floor dots represent standing places.</p><label><input type="checkbox" id="auto" ${auto ? "checked" : ""}> Fly to each selection</label><br><label><input type="checkbox" id="reduce" ${matchMedia("(prefers-reduced-motion:reduce)").matches ? "checked" : ""}> Reduce motion</label><br><select aria-label="Graphics" id="quality">${options(["Performance", "Balanced", "High"], "Balanced")}</select><p>${join([...new Set(m.seats.map((s) => s.type + " " + money(s.price)))].map((t) => t + "<br>"))} + ₹25 per ticket · demo only</p></details><div id="bill"></div></div></div></div>`;
   update();
   $("#auto").onchange = (e) => (auto = e.target.checked);
   $("#reduce").onchange = (e) => engine?.motion(e.target.checked);
@@ -412,7 +412,7 @@ async function enter() {
     .catch((e) => toast(e.message));
   try {
     let { room } = await import("./room.js");
-    if (page !== "room") return;
+    if (page !== "room") return; $(".tray").textContent=selected.length?selected.join(", ")+" · "+money(total())+" →":"Seats & prices";
     engine = room(
       $("#stage"),
       m,
@@ -699,6 +699,7 @@ async function go(el) {
       }
       update();
       break;
+    case "tray": $(".controls").classList.toggle("open");break;
     case "seat":
       return pick(seat(v));
     case "wide":
@@ -708,7 +709,7 @@ async function go(el) {
     case "in":
     case "out":
       if (!engine) return toast("WebGL required for previews");
-      d.close();
+      d.close();$(".controls").classList.remove("open");
       if (map) await go($('[data-go="map"]'));
       if (a === "zone")
         engine.focus(
@@ -780,7 +781,7 @@ async function go(el) {
     case "full":
       return document.fullscreenElement
         ? document.exitFullscreen()
-        : $(".viewer").requestFullscreen();
+        : $(".room").requestFullscreen();
     case "food":
       return checkout();
     case "plus":

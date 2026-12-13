@@ -1,12 +1,14 @@
 # Velora
 
+**[Launch Velora on Vercel ↗](https://velora-cinema-sable.vercel.app/)**
+
 **See it from your seat.** An illustrative Ahmedabad cinema and live-event booking experience. All inventory, prices, tickets, shows and arena events are simulated. No money moves.
 
 ![Velora home](screenshots/velora.jpg)
 
 ## Try it
 
-Open Avengers, choose Palladium and IMAX, then Explore venue. Drag to orbit, pinch or scroll to zoom, Shift-drag to pan. Pick a seat and choose View from seat. Compare adds that position to a shortlist. Switch to the keyboard-friendly map at any time. The profile menu stores ticket history and allows cancellation.
+Open Avengers, choose Palladium and IMAX, then Explore venue. Drag to orbit, pinch or scroll to zoom, Shift-drag to pan. Pick a seat and choose View from seat. Compare adds that position to a shortlist. Switch to the keyboard-friendly map at any time. Open the gold seat summary to continue booking. The profile menu stores ticket history and allows cancellation.
 
 ![Illustrative cinema view](screenshots/seat.jpg)
 ![Arena overview](screenshots/arena.jpg)

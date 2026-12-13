@@ -846,3 +846,16 @@ dialog .line {
 .card {
   vertical-align: top;
 }
+.room,.workspace,.viewer{position:fixed;inset:0;width:100%;height:100%;margin:0;padding:0;border-radius:0}
+.room>.line,.tray,.controls{position:absolute;z-index:5}
+.room>.line{top:0;left:0;right:0;padding:0 2vw;background:linear-gradient(#09090df0,transparent);pointer-events:none}
+.room>.line button{pointer-events:auto}
+.room button{border-radius:30px;background:#121319db;border:1px solid #fff2;backdrop-filter:blur(14px)}
+.room .tray,.room .primary{background:#ffcc49;color:#131313}
+.tray{bottom:20px;right:20px;max-width:45vw}
+.controls{display:none;bottom:12px;right:12px;max-height:85%;width:min(360px,94vw);overflow:auto;background:#111117f7}
+.controls.open{display:block}
+.tools{top:64px;text-align:center}
+.bottom{bottom:18px;left:18px}
+.chart{margin-top:130px}
+@media(max-width:600px){.tools{top:55px}.room .tools button,.room .bottom button{padding:6px;margin:1px}.tray{bottom:58px}.room>.line b{font-size:10px}}

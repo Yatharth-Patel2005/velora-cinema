@@ -45,12 +45,15 @@ export function software(model, getSource) {
     pad(12, 3, 102, 124, 23, color);
     pad(18, 8, 90, 44, 17, color);
     pad(18, 56, 90, 64, 15, color);
+    for(let x of [11,98])pad(x,52,17,76,8,color)
+    if(format==='4DX')for(let x of [1,105]){pad(x,5,20,65,8,'#191a24');pad(x+5,16,9,19,3,'#4baac1')}
     if (front) pad(14, 108, 98, 46, 14, color);
     for (let x of [1, 108]) {
       pad(x, 88, 17, 66, 8, "#322b31");
       pad(x, 82, 17, 29, 7, "#4b4145");
       pad(x + 2, 91, 13, 13, 6, "#08070a");
     }
+    const pixels=g.getImageData(0,0,126,194);for(let n=0;n<pixels.data.length;n+=4){let grain=(Math.random()-.5)*20;for(let k=0;k<3;k++)pixels.data[n+k]+=grain}g.putImageData(pixels,0,0)
     return (cache[key] = a);
   }
   function render(cam, selected, blocked, dim, fx, t) {
@@ -84,6 +87,35 @@ export function software(model, getSource) {
       cam.position.z < seats.at(-1).z + 1 &&
       cam.position.y < seats.at(-1).y + 3;
     let half = Math.max(w / 2 + 1.3, cols * 0.405 + 2.7);
+    const accent=live?'#bd8cff':format==='IMAX'?'#8cbaff':format==='4DX'?'#52dadc':'#ffa55e'
+    const face=(points,fill)=>{if(points.every(q=>q[2]<1&&q[2]>-1))poly(points,fill)}
+    const edge=(a,b,color,width=1)=>{if(a[2]>=1||b[2]>=1)return;c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke()}
+    let last=seats.at(-1).z+1,roof=h+3
+    face([p(-half,0,0),p(half,0,0),p(half,0,last),p(-half,0,last)],'#14131c')
+    for(let r=0;r<model.rows;r++){
+      let s=seats[r*cols],y=s.y,z=s.z-model.pitch*.5
+      face([p(-half,y,z),p(half,y,z),p(half,y,z+model.pitch),p(-half,y,z+model.pitch)],r%2?'#28232d':'#241f29')
+      edge(p(-half,y,z),p(half,y,z),'#07070b',3)
+      for(let d of [-1,1]){
+        let x=d*(half-.8)
+        for(let j=0;j<3;j++)edge(p(x-.4,y,z+j*.4),p(x+.4,y,z+j*.4),accent,1.6)
+        edge(p(x,y,z),p(x,y+1,z),'#8f8791',2)
+        edge(p(x,y+1,z),p(x,y+1+model.rise,z+model.pitch),'#c2b4aa',2)
+      }
+    }
+    for(let d of [-1,1]){
+      let x=d*half
+      if(cam.position.x*d>half)continue
+      for(let z=0;z<last;z+=1.5){
+        let top=eye?roof:Math.max(1.4,(z-model.start)*model.rise/model.pitch+1.5)
+        face([p(x,0,z),p(x,top,z),p(x,top,z+1.48),p(x,0,z+1.48)],z%3?'#282534':'#1a1822')
+        edge(p(x,top*.36,z),p(x,top*.91,z),accent,2)
+      }
+    }
+    if(eye)for(let z=0;z<cam.position.z-1;z+=2){
+      face([p(-half,roof,z),p(half,roof,z),p(half,roof,z+1.95),p(-half,roof,z+1.95)],'#15141b')
+      edge(p(-half*.8,roof,z),p(half*.8,roof,z),'#514553',2)
+    }
     if (eye)
       for (let side of [-1, 1])
         for (let z = 0; z < cam.position.z - 1.1; z += 1.4) {
@@ -101,7 +133,7 @@ export function software(model, getSource) {
             c.strokeStyle = "#eab16b";
             c.lineWidth = 2;
             c.shadowColor = "#ffad69";
-            c.shadowBlur = 14;
+            c.shadowBlur = 0;
             c.beginPath();
             c.moveTo(...a.slice(0, 2));
             c.lineTo(...b.slice(0, 2));
@@ -117,7 +149,7 @@ export function software(model, getSource) {
       if ([a, b, d, e].some((t) => t[2] > 1)) return;
       c.save();
       c.shadowColor = live ? "#e256cc" : "#ffbf7a";
-      c.shadowBlur = 12;
+      c.shadowBlur = 0;
       poly([a, b, e, d], "#f4bf8b");
       c.shadowBlur = 0;
       // Two clipped affine triangles per panel avoid repeated canvas readbacks.
@@ -196,8 +228,8 @@ export function software(model, getSource) {
               : s.type === "Recliner"
                 ? "#b86835"
                 : s.type === "Premium"
-                  ? "#b42743"
-                  : "#93122e";
+                  ? format==="IMAX"?"#385378":format==="4DX"?"#23646a":"#952338"
+                  : format==="IMAX"?"#223855":"#68182c";
       let dot = s.floor || s.type === "Accessible";
       if (dot) {
         height = scale * 0.6;
@@ -207,7 +239,7 @@ export function software(model, getSource) {
         c.fill();
       } else
         c.drawImage(
-          cushion(color, cam.position.z < s.z || !eye),
+          cushion(color, cam.position.z < s.z || cam.position.y>s.y+4),
           x - scale / 2,
           y - height,
           scale,

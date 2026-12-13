@@ -148,7 +148,7 @@ export function room(host, m, art, pick, hover) {
     for (let d of [-1, 1])
       interior(box(d * half * 0.64, roof - 0.15, z, 1.6, 0.05, 0.08, led));
   }
-  interior(box(0, roof / 2, end, half * 2, roof, 0.2, wall));
+  const rearWall=interior(box(0, roof / 2, end, half * 2, roof, 0.2, wall));
   for (let r = 0; r < rows; r++) {
     let s = seats[r * cols];
     box(0, s.y - 0.14, s.z, 2 * half, 0.28, pitch, rug);
@@ -298,11 +298,45 @@ export function room(host, m, art, pick, hover) {
   wash.position.set(0, h * 0.6, 3);
   sun.position.set(-3, 9, -5);
   scene.add(fill, sun, wash);
-  let target = [0, 2, end * 0.5, 0, 0.57, end * 1.13, 52],
+  // Contact falloff under each chair, independent of the moving key.
+  const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=64
+  const brush=shadowCanvas.getContext('2d'),fade=brush.createRadialGradient(32,32,4,32,32,32)
+  fade.addColorStop(0,'#000e');fade.addColorStop(1,'#0000');brush.fillStyle=fade;brush.fillRect(0,0,64,64)
+  const occlusion=new T.MeshBasicMaterial({map:new T.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false})
+  part(new T.PlaneGeometry(1.22,1.24),occlusion,0,.014,0,-Math.PI/2)
+  hits.pop()
+  const accent=flat(live?0xa993ff:pod?0x73caff:format==='IMAX'?0x97caff:0xffba71)
+  for(let side of [-1,1]){
+    part(pad(.103,.56,.16,.05),fabric,side*.253,.79,.104,.13,true)
+    if(pod){part(pad(.16,.39,.36),black,side*.318,1.045,.14);part(pad(.05,.12,.04),accent,side*.318,1.07,-.042)}
+    for(let r=0;r<rows;r++){
+      let s=seats[r*cols],x=side*(half-.84)
+      for(let j=0;j<3;j++){
+        let z=s.z-pitch/2+j*pitch/3
+        box(x,s.y-rise*(2-j)/3-.11,z,.95,.22,pitch/3,rug)
+        box(x,s.y-rise*(2-j)/3+.005,z-pitch/6,.83,.014,.023,accent)
+      }
+      if(r%2===0){box(x,.48+s.y,s.z,.038,.96,.038,steel)
+      box(x,s.y+.95,s.z,.047,.05,pitch*2.15,steel).rotation.x=-Math.atan(rise/pitch)}
+    }
+    for(let j=0;j<9;j++){
+      const z=1+j*end/9
+      interior(box(side*(half-.35),roof*.68,z,.1,roof*.47,.037,accent))
+      interior(box(side*(half-.34),roof*.68,z+.4,.17,roof*.52,.7,black)).rotation.y=side*.22
+    }
+    box(side*(w/2+.16),h*.5+1,.32,.07,h+.24,.08,accent)
+  }
+  let target = [0, 2, end * 0.5, -.38, 0.57, end * 1.38, 52],
     state = target.slice(),
     ray = new T.Raycaster(),
     points = new Map(),
     drag = 0;
+  let flight
+  function fly(){
+    target[3]+=Math.round((state[3]-target[3])/(2*Math.PI))*2*Math.PI
+    flight={start:performance.now(),from:state.slice(),to:target.slice()}
+    dirty=true
+  }
   function view(s) {
     eye = typeof s === "object" ? s : null;
     let ratio = Math.max(1, 1.13 / cam.aspect);
@@ -321,11 +355,11 @@ export function room(host, m, art, pick, hover) {
           live ? 4.2 : h * 0.37,
           end * 0.5,
           0,
-          s === "top" ? 1.53 : 0.75,
-          end * (s === "top" ? 1.13 : 1.22) * ratio,
+          s === "top" ? 1.53 : 0.87,
+          end * (s === "top" ? 1.13 : 1.13) * ratio,
           52,
         ];
-    dirty = true;
+    fly();
   }
   function resize() {
     R.setPixelRatio(Math.min(devicePixelRatio, quality));
@@ -443,7 +477,13 @@ export function room(host, m, art, pick, hover) {
     last = t;
     let a = reduce ? 1 : 1 - Math.exp(-delta * 6);
     dirty = false;
-    state.forEach((v, i) => {
+    if(flight && !reduce && target.every((v,i)=>v===flight.to[i])){
+      const u=Math.min(1,Math.max(0,(ms-flight.start)/1450)),k=u*u*u*(10+u*(-15+6*u))
+      state=flight.from.map((v,i)=>v+(target[i]-v)*k)
+      state[1]+=Math.sin(k*Math.PI)*Math.min(3,Math.abs(target[5]-flight.from[5])*.24)
+      if(u===1)flight=null
+      dirty=true
+    }else state.forEach((v, i) => {
       state[i] += (target[i] - v) * a;
       if (Math.abs(state[i] - target[i]) > 0.001) dirty = true;
     });
@@ -457,7 +497,10 @@ export function room(host, m, art, pick, hover) {
     cam.lookAt(x, y, z);
     cam.fov = fov;
     cam.updateProjectionMatrix();
-    shell.visible = d < 3;
+    shell.visible=true
+    for(let o of shell.children)o.visible=o.position.y>=roof-.2?d<3:Math.abs(cam.position.x)<half||o.position.x*cam.position.x<0
+    rearWall.visible=cam.position.z<end
+    
     dim += ((playing ? 0.24 : 1) - dim) * a;
     if (Math.abs(dim - (playing ? 0.24 : 1)) > 0.005) dirty = true;
     fill.intensity = dim * 1.65;
@@ -514,7 +557,7 @@ export function room(host, m, art, pick, hover) {
     },
     focus: (s) => {
       eye = null;
-      target = [s.x, s.y, s.z, 0, 1.13, 6.8, 53];
+      target = [s.x, s.y, s.z, -.27, .84, 5.1, 49];fly();
       dirty = true;
     },
     dispose() {
