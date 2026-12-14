@@ -368,7 +368,11 @@ function update() {
       button("Compare +", "compare")
     : "Select a place to inspect its view.";
   if (map) {
-    let old = document.activeElement?.dataset.go;
+    const chart = $("#stage .chart");
+    const focused = chart?.contains(document.activeElement);
+    const previousSeat = chart?.querySelector('[tabindex="0"]')?.dataset.go;
+    const available = m.seats.filter((s) => !blocked(s));
+    const tabSeat = available.find((s) => "seat:" + s.id === previousSeat) ?? available[0];
     $("#stage").innerHTML =
       '<div class="chart"><small>' +
       (live ? "STAGE" : "SCREEN") +
@@ -381,14 +385,13 @@ function update() {
             .slice(r * m.cols, (r + 1) * m.cols)
             .map(
               (s) =>
-                `<button class="${status(s)}" ${blocked(s) ? "disabled" : ""} aria-label="${s.id} ${s.type} ₹${s.price} ${status(s)}" aria-pressed="${selected.includes(s.id)}" data-go="seat:${s.id}" style="margin-left:${m.aisles.includes(s.i) ? 12 : 0}px">${s.id}</button>`,
+                `<button class="${status(s)}" tabindex="${s === tabSeat ? 0 : -1}" ${blocked(s) ? "disabled" : ""} aria-label="${s.id} ${s.type} ₹${s.price} ${status(s)}" aria-pressed="${selected.includes(s.id)}" data-go="seat:${s.id}" style="margin-left:${m.aisles.includes(s.i) ? 12 : 0}px">${s.id}</button>`,
             )
             .join("") +
           "</div>",
       ).join("") +
       "</div>";
-    if (old?.startsWith("seat:"))
-      document.querySelector('[data-go="' + old + '"]')?.focus();
+    if (focused) ($("#stage [tabindex='0']") ?? $("[data-go=back]")).focus();
   }
 }
 async function enter() {
@@ -402,7 +405,7 @@ async function enter() {
   comparing = [];
   map = false;
   $("#content").innerHTML =
-    `<div class="room"><div class="line">${button(icon("left") + " Shows", "back")}<b>${films[index][0]} · ${format} · Illustrative</b>${button("2D map", "map", "on")}</div><div class="workspace"><div class="viewer"><div id="stage"></div><div class="tools">${button("Overview", "wide")}${button("Overhead", "top")}${button(live?"VIP":"Front", "zone:0")}${button("Middle", "zone:1")}${button(live?"Boxes":"Rear", "zone:2")}${button("+", "in")}${button("−", "out")}</div><div class="bottom"><span id="hover"></span><div>${button("▶ Scene", "play")}${button("Sound off", "sound")}${live || format === "4DX" ? button("Effects off", "fx") : ""}${button("⛶", "full", "", "Full screen")}</div></div></div><button class="tray" data-go="tray">Seats</button><div class="controls"><button data-go="tray">Close ×</button><small>ILLUSTRATIVE MODEL</small><h2>${venues[venue]}</h2>${dates()[day]} · ${time} IST<p>${m.note}</p><div class="legend">● Free <b>● Selected</b> <span>● Reserved</span> <i>● Held</i></div><div id="info"></div><h3>Find seats together</h3><select aria-label="Seat count" id="number">${options([1, 2, 3, 4, 5, 6], n)}</select><select aria-label="Priority" id="pref">${options(Object.keys(priorities), preference)}</select>${button("Find", "find", "on")}<p id="reason"></p><details><summary>View controls & pricing</summary><p id="fps"></p><p>Drag to turn · Shift + drag to pan · Scroll or pinch to zoom · Tap to select. Use the map for keyboard booking. Floor dots represent standing places.</p><label><input type="checkbox" id="auto" ${auto ? "checked" : ""}> Fly to each selection</label><br><label><input type="checkbox" id="reduce" ${matchMedia("(prefers-reduced-motion:reduce)").matches ? "checked" : ""}> Reduce motion</label><br><select aria-label="Graphics" id="quality">${options(["Performance", "Balanced", "High"], "Balanced")}</select><p>${join([...new Set(m.seats.map((s) => s.type + " " + money(s.price)))].map((t) => t + "<br>"))} + ₹25 per ticket · demo only</p></details><div id="bill"></div></div></div></div>`;
+    `<div class="room"><div class="line">${button(icon("left") + " Shows", "back")}<b>${films[index][0]} · ${format} · Illustrative</b>${button("2D map", "map", "on")}</div><div class="workspace"><div class="viewer"><div id="stage"></div><div class="tools">${button("Overview", "wide")}${button("Overhead", "top")}${button(live?"VIP":"Front", "zone:0")}${button("Middle", "zone:1")}${button(live?"Boxes":"Rear", "zone:2")}${button("+", "in")}${button("−", "out")}</div><div class="bottom"><span id="hover"></span><div>${button("▶ Scene", "play")}${button("Sound off", "sound")}${live || format === "4DX" ? button("Effects off", "fx") : ""}${button("⛶", "full", "", "Full screen")}</div></div></div><button class="tray" data-go="tray">Seats</button><div class="controls"><button data-go="tray">Close ×</button><small>ILLUSTRATIVE MODEL</small><h2>${venues[venue]}</h2>${dates()[day]} · ${time} IST<p>${m.note}</p><div class="legend">● Free <b>● Selected</b> <span>● Reserved</span> <i>● Held</i></div><div id="info"></div><h3>Find seats together</h3><select aria-label="Seat count" id="number">${options([1, 2, 3, 4, 5, 6], n)}</select><select aria-label="Priority" id="pref">${options(Object.keys(priorities), preference)}</select>${button("Find", "find", "on")}<p id="reason"></p><details><summary>View controls & pricing</summary><p id="fps"></p><p>Drag to turn · Shift + drag to pan · Scroll or pinch to zoom · Tap to select. In the 2D map, use arrow keys to move between available seats and Enter or Space to select. Floor dots represent standing places.</p><label><input type="checkbox" id="auto" ${auto ? "checked" : ""}> Fly to each selection</label><br><label><input type="checkbox" id="reduce" ${matchMedia("(prefers-reduced-motion:reduce)").matches ? "checked" : ""}> Reduce motion</label><br><select aria-label="Graphics" id="quality">${options(["Performance", "Balanced", "High"], "Balanced")}</select><p>${join([...new Set(m.seats.map((s) => s.type + " " + money(s.price)))].map((t) => t + "<br>"))} + ₹25 per ticket · demo only</p></details><div id="bill"></div></div></div></div>`;
   update();
   $("#auto").onchange = (e) => (auto = e.target.checked);
   $("#reduce").onchange = (e) => engine?.motion(e.target.checked);
@@ -876,6 +879,32 @@ async function go(el) {
       window.print();
   }
 }
+root.addEventListener("focusin", (event) => {
+  const target = event.target.closest(".chart button");
+  if (!target) return;
+  const previous = target.closest(".chart").querySelector('[tabindex="0"]');
+  if (previous) previous.tabIndex = -1;
+  target.tabIndex = 0;
+});
+const seatDirections = new Map([
+  ["ArrowLeft", [0, -1]], ["ArrowRight", [0, 1]],
+  ["ArrowUp", [-1, 0]], ["ArrowDown", [1, 0]],
+]);
+root.addEventListener("keydown", (event) => {
+  const direction = seatDirections.get(event.key);
+  const target = event.target.closest(".chart button");
+  if (!direction || !target || event.altKey || event.metaKey || event.ctrlKey) return;
+  event.preventDefault();
+  let { r, i } = seat(target.dataset.go.slice(5));
+  const [dr, di] = direction;
+  for (r += dr, i += di; r >= 0 && r < m.rows && i >= 0 && i < m.cols; r += dr, i += di) {
+    const next = m.seats[r * m.cols + i];
+    if (!blocked(next)) {
+      target.closest(".chart").querySelector('[data-go="seat:' + next.id + '"]').focus();
+      return;
+    }
+  }
+});
 root.onclick = (e) => {
   let el = e.target.closest("[data-go]");
   if (el) go(el).catch((e) => toast(e.message));
