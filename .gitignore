@@ -46,3 +46,8 @@ yarn-error.log*
 
 web/
 .vercel/
+
+# Local lint cache and browser test output
+/.eslintcache
+/playwright-report/
+/test-results/
